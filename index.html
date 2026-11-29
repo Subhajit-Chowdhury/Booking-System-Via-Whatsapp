@@ -5,7 +5,7 @@
   Dr. Moitreyee Chatterjee | Single file, no build step, free to host.
 
   WHAT THIS PAGE DOES
-    1. Patient picks treatments, date and a 30-minute slot.
+    1. Patient books a general or follow-up consultation and picks a date and slot.
     2. Patient reads and accepts the Terms & Conditions (required).
     3. Patient pays a small UPI booking fee and enters the reference.
     4. Patient reviews and confirms. The page then
@@ -32,7 +32,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Book an Appointment | Charak Parampara - Dr. Moitreyee Chatterjee</title>
-<meta name="description" content="Book an Ayurvedic consultation or therapy (Agnikarma, Viddha Karma, Shiravyadhan, Panchakarma) with Dr. Moitreyee Chatterjee at Charak Parampara, Newtown, Kolkata.">
+<meta name="description" content="Book a general or follow-up Ayurvedic consultation with Dr. Moitreyee Chatterjee at Charak Parampara, Newtown, Kolkata.">
 <meta name="theme-color" content="#1f4d3a">
 <!-- Draws the UPI QR code on tablets/desktops. The page still works if this fails to load. -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -124,6 +124,8 @@
   .svc.info-only{align-items:flex-start}
   .svc.info-only .body{padding-right:0}
   .svc.info-only .meta{margin-top:6px}
+  .treatment-info{margin-top:24px}
+  .treatment-info h3{font-family:var(--serif);font-size:22px;color:var(--green);margin:0 0 4px}
 
   .chips{display:flex;flex-wrap:wrap;gap:8px}
   .chip{border:1px solid var(--line);background:#fff;padding:8px 13px;border-radius:999px;font-size:13px;cursor:pointer;user-select:none}
@@ -284,7 +286,7 @@
     .stats .box{max-width:620px;margin:0 auto}
     h2{font-size:32px}
     .steps{grid-template-columns:repeat(4,1fr)}
-    #services{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .appointment-options,#services{display:grid;grid-template-columns:1fr 1fr;gap:14px}
     .svc{margin-bottom:0}
     .form{padding:24px}
     .contact{display:grid;grid-template-columns:repeat(3,1fr);padding:6px 18px}
@@ -312,7 +314,7 @@
       <div><div class="t">Charak Parampara</div><div class="s">Ayurvedic Clinic</div></div>
     </div>
     <h1>Natural healing,<br>personally guided.</h1>
-    <p>Book a consultation or therapy with <b>Dr. Moitreyee Chatterjee</b>. Authentic Ayurvedic care rooted in the wisdom of Charak.</p>
+    <p>Book a general or follow-up consultation with <b>Dr. Moitreyee Chatterjee</b>. Treatments are recommended after your assessment.</p>
     <div class="cta">
       <a class="btn-light" href="#treatments">Book an appointment</a>
       <a class="btn-ghost" id="heroCall" href="#">Call clinic</a>
@@ -339,7 +341,7 @@
     <div class="eyebrow">Simple process</div>
     <h2>How booking works</h2>
     <div class="steps">
-      <div class="step"><i>1</i><div><b>Choose treatment</b>Add one or more therapies or a consultation.</div></div>
+      <div class="step"><i>1</i><div><b>Choose a consultation</b>Book a general consultation or a follow-up visit.</div></div>
       <div class="step"><i>2</i><div><b>Pick a slot</b>Select a date and a 30-minute time.</div></div>
       <div class="step"><i>3</i><div><b>Accept terms &amp; pay fee</b>Read the T&amp;C and pay the small booking fee.</div></div>
       <div class="step"><i>4</i><div><b>Send &amp; get confirmed</b>Request goes by email and WhatsApp. The clinic confirms your slot.</div></div>
@@ -353,11 +355,16 @@
     <div class="hrs" id="hours"></div>
   </section>
 
-  <!-- TREATMENTS -->
+  <!-- CONSULTATION BOOKING AND TREATMENT INFORMATION -->
   <section id="treatments">
-    <div class="eyebrow">Step 1</div>
-    <h2>Treatments &amp; services</h2>
-    <p class="lead">Available Ayurvedic treatments and services are listed below with their care details. Use <b>ADD</b> only for a general consultation or follow-up booking. Personalised diet plans and treatment prices may vary based on your condition and assessment.</p>
+    <div class="eyebrow">Step 1 · Choose one</div>
+    <h2>Choose your consultation</h2>
+    <p class="lead">New patients can book a General Consultation. Existing patients can choose a Follow-up Consultation. Your doctor will recommend any treatment after assessing you.</p>
+    <div class="appointment-options" id="appointmentOptions"></div>
+    <div class="treatment-info">
+      <h3>Treatments to discuss with your doctor</h3>
+      <p class="lead">These options are shown for information. The doctor will advise what is appropriate after your consultation.</p>
+    </div>
     <div id="services"></div>
   </section>
 
@@ -508,7 +515,7 @@
 <!-- STICKY BOOKING BAR -->
 <div class="bar">
   <div class="wrap">
-    <div class="sum"><span id="count">No treatment selected</span><b id="total"></b></div>
+    <div class="sum"><span id="count">Select a consultation type</span><b id="total"></b></div>
     <button class="go" id="book">Review &amp; Request Appointment</button>
   </div>
 </div>
@@ -802,19 +809,24 @@ bindDate($("date"), $("slot"), $("dateMsg"));
 bindDate($("nDate"), $("nSlot"), $("nDateMsg"));
 $("mSlot").innerHTML = allSlotsHtml;
 
-/* ---------- treatments ---------- */
+/* ---------- consultation booking and treatment information ---------- */
 function renderServices() {
-  $("services").innerHTML = SERVICES.map(s => {
+  const isBookable = s => s.id === "consult" || s.id === "followup";
+  const renderCard = s => {
     const on = selected.has(s.id);
-    const bookable = s.id === "consult" || s.id === "followup";
+    const bookable = isBookable(s);
     return `<div class="svc ${on ? "on" : ""} ${bookable ? "" : "info-only"}"><div class="ic">${s.icon}</div>
       <div class="body"><div class="nm">${esc(s.n)}${s.tag ? `<span class="tag">${esc(s.tag)}</span>` : ""}</div>
         <div class="ds">${esc(s.d)}</div>
         <div class="meta"><span class="price">${s.priceText ? esc(s.priceText) : CUR + s.price}</span><span>${esc(s.time)}</span></div></div>
-      ${bookable ? `<button class="add ${on ? "on" : ""}" data-id="${s.id}">${on ? "ADDED ✓" : "ADD"}</button>` : ""}</div>`;
-  }).join("");
-  $("services").querySelectorAll(".add").forEach(b => b.onclick = () => {
-    const id = b.dataset.id; selected.has(id) ? selected.delete(id) : selected.add(id);
+      ${bookable ? `<button type="button" class="add ${on ? "on" : ""}" data-id="${s.id}" aria-pressed="${on}">${on ? "SELECTED ✓" : "BOOK"}</button>` : ""}</div>`;
+  };
+  $("appointmentOptions").innerHTML = SERVICES.filter(isBookable).map(renderCard).join("");
+  $("services").innerHTML = SERVICES.filter(s => !isBookable(s)).map(renderCard).join("");
+  $("appointmentOptions").querySelectorAll(".add").forEach(b => b.onclick = () => {
+    const id = b.dataset.id;
+    if (selected.has(id)) selected.delete(id);
+    else { selected.clear(); selected.add(id); }
     const y = scrollY; renderServices(); updateBar(); scrollTo(0, y);
   });
 }
@@ -828,7 +840,7 @@ function updateBar() {
   const list = SERVICES.filter(s => selected.has(s.id));
   const total = list.reduce((a, s) => a + s.price, 0), fee = feeNow();
   const varies = list.some(s => s.priceText);
-  $("count").textContent = list.length ? list.length + (list.length === 1 ? " treatment selected" : " treatments selected") : "No treatment selected";
+  $("count").textContent = list.length ? list[0].n + " selected" : "Select a consultation type";
   if (!list.length) { $("total").textContent = ""; return; }
   const estimate = varies ? (total > 0 ? "Est. " + CUR + total + " + treatment price varies" : "Price varies by condition") : "Est. " + CUR + total;
   $("total").textContent = estimate + (fee > 0 ? " · Booking fee " + CUR + fee : "");
@@ -930,7 +942,7 @@ function collectBooking() {
     paid: $("paidChk").checked, concerns: [...concerns], consentAt
   };
   const F = (m, f) => failIn("err", m, f);
-  if (!b.list.length) return F("Please add at least one treatment or consultation.");
+  if (!b.list.length) return F("Please select a General Consultation or Follow-up Consultation.");
   if (!b.name) return F("Please enter the patient's name.", "name");
   if (b.phone.replace(/\D/g, "").length < 10) return F("Please enter a valid 10-digit phone number.", "phone");
   if (EMAIL.requirePatientEmail && !validEmail(b.email)) return F("Please enter a valid email address.", "email");
@@ -960,7 +972,7 @@ function bookingWhatsApp(b) {
     b.visit === "Online" ? "Platform: " + b.platform + " (link to be shared by clinic)" : null,
     "Date: " + fmtDate(b.date),
     "Time: " + slotLabel(b.slot), "",
-    "*Treatments*", ...b.list.map(s => "- " + s.n + " (" + (s.priceText || CUR + s.price) + ")"),
+    "*Appointment type*", ...b.list.map(s => "- " + s.n + " (" + (s.priceText || CUR + s.price) + ")"),
     b.hasVariablePrice ? "Estimated total: " + (b.total > 0 ? CUR + b.total + " + price varies by condition" : "Price varies by condition") : "Estimated total: " + CUR + b.total,
     b.fee > 0 ? "\n*Booking fee (adjustable in final bill)*" : null,
     b.fee > 0 ? "Amount: " + CUR + b.fee : null,
@@ -985,7 +997,7 @@ function bookingEmailFields(b) {
     booking_id: b.id, patient_name: b.name, patient_phone: b.phone, patient_email: b.email || "-",
     visit_type: b.visit + (b.visit === "Online" ? " (" + b.platform + ")" : ""),
     appointment_date: fmtDate(b.date), appointment_time: slotLabel(b.slot),
-    treatments: b.list.map(s => s.n).join(", "), estimated_total: CUR + b.total,
+    appointment_type: b.list.map(s => s.n).join(", "), estimated_total: CUR + b.total,
     booking_fee: b.fee > 0 ? CUR + b.fee + " - " + (b.paid ? "PAID via UPI, ref " + (b.txn || "-") + " (please verify)" : "not paid") : "none",
     terms_accepted_at: b.consentAt,
     tap_to_confirm_on_whatsapp: confirmReplyLink(b)
