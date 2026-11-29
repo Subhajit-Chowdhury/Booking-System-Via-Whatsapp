@@ -73,7 +73,7 @@
   .btn-ghost{border:1px solid rgba(255,255,255,.55);color:#fff}
   /* DOCTOR PROFILE */
   .doctor{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;align-items:center;box-shadow:0 8px 24px rgba(31,77,58,.06)}
-  .doctor-photo{width:112px;height:132px;border-radius:14px;object-fit:cover;object-position:center top;background:var(--green-soft)}
+  .doctor-photo{width:112px;height:132px;border-radius:14px;object-fit:contain;object-position:center bottom;background:var(--green-soft)}
   .doctor h2{font-size:24px;margin:2px 0 4px}
   .doctor p{margin:0;color:var(--muted);font-size:13.5px}
   .doctor .name{font-size:11.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--gold);font-weight:700}
@@ -129,6 +129,7 @@
   /* Forms */
   .form{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
   .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .contact-row label{min-height:2.4em;line-height:1.2}
   label{display:block;font-size:12.5px;font-weight:600;margin:12px 0 5px;color:var(--ink)}
   .form>label:first-child{margin-top:0}
   input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:15px;font-family:inherit;background:#fff;color:var(--ink)}
@@ -159,8 +160,8 @@
   .upi-id code{flex:1;background:#f4f1e8;padding:9px 10px;border-radius:8px;overflow-wrap:anywhere;font-size:13px}
   .upi-id button{border:1px solid var(--green);background:#fff;color:var(--green);padding:9px 12px;border-radius:8px;font-weight:600;cursor:pointer;font-family:inherit}
   #qr{display:none;margin:14px auto 0;width:max-content;padding:8px;background:#fff;border:1px solid var(--line);border-radius:10px}
-  .chk{display:flex;gap:8px;align-items:flex-start;margin-top:14px;font-size:13.5px;font-weight:500}
-  .chk input{width:auto;margin-top:3px}
+  .chk{display:flex;gap:8px;align-items:center;margin-top:14px;font-size:13.5px;font-weight:500;line-height:1.4}
+  .chk input{flex:0 0 20px;width:20px;height:20px;min-height:20px;padding:0;margin:0;border-radius:4px;accent-color:var(--green)}
   .warn{background:#fff3cd;border:1px solid #ffe69c;color:#664d03;padding:8px 10px;border-radius:10px;font-size:12.5px;margin-top:10px}
   @media (min-width:768px){ #qr.show{display:block} }
 
@@ -237,6 +238,8 @@
     input,select,textarea{min-height:44px;font-size:16px}
     button,a{touch-action:manipulation}
     .seg button,.chip,.consent button,.upi-btn,.upi-id button,.btn-main,.btn1,.btn2{min-height:44px}
+    .consent{flex-direction:column;align-items:stretch}
+    .consent button{width:100%}
     .ovh{padding:12px 14px}
     .ovb{padding:14px}
     .ovf{padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
@@ -247,13 +250,13 @@
   }
   @media (max-width:380px){
     .row{grid-template-columns:1fr}
+    .contact-row label{min-height:0}
     .hero h1{font-size:29px}
     .brand .t{font-size:20px}
     .brand .s{font-size:10px}
     .stat b{font-size:24px}
     .stat span{font-size:10.5px}
     .hero .cta{grid-template-columns:1fr}
-    .consent{flex-direction:column;align-items:stretch;text-align:center}
     .seg{gap:6px}
     .seg button{padding:10px 6px;font-size:13px}
     .pay{padding:14px}
@@ -319,7 +322,7 @@
 
   <!-- DOCTOR -->
   <section class="doctor" aria-label="Meet the doctor">
-    <img class="doctor-photo" src="images/PF1.png" alt="Dr. Moitreyee Chatterjee at Charak Parampara" loading="lazy">
+    <img class="doctor-photo" src="images/doctor-moitreyee-web.png" width="631" height="1024" alt="Dr. Moitreyee Chatterjee at Charak Parampara" loading="lazy" decoding="async">
     <div>
       <div class="name">Your Ayurvedic physician</div>
       <h2>Dr. Moitreyee Chatterjee</h2>
@@ -384,9 +387,9 @@
       <label for="name">Full name *</label>
       <input id="name" type="text" autocomplete="name" placeholder="Patient's full name">
 
-      <div class="row">
+      <div class="row contact-row">
         <div>
-          <label for="phone">Phone / WhatsApp number *</label>
+          <label for="phone">Phone / WhatsApp number&nbsp;*</label>
           <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="10-digit mobile">
         </div>
         <div>
@@ -423,7 +426,7 @@
       <div id="qr"></div>
       <div class="warn" id="upiWarn" style="display:none"></div>
       <label for="txn">UPI reference / transaction ID <span id="txnReq"></span></label>
-      <input id="txn" type="text" inputmode="numeric" maxlength="30" placeholder="Reference number shown in your UPI app after paying">
+      <input id="txn" type="text" inputmode="numeric" maxlength="30" placeholder="Enter UPI reference">
       <label class="chk"><input type="checkbox" id="paidChk"><span>I have paid the booking fee</span></label>
       <p class="note" id="feePolicy"></p>
     </div>
