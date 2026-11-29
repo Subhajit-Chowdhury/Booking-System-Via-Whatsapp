@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<!--
+=====================================================================
+  CHARAK PARAMPARA - APPOINTMENT BOOKING PAGE  (version 3)
+  Dr. Moitreyee Chatterjee | Single file, no build step, free to host.
+
+  WHAT THIS PAGE DOES
+    1. Patient picks treatments, date and a 30-minute slot.
+    2. Patient reads and accepts the Terms & Conditions (required).
+    3. Patient pays a small UPI booking fee and enters the reference.
+    4. Patient reviews and confirms. The page then
+         a) emails the clinic (and a receipt to the patient) via the
+            free FormSubmit.co service, and
+         b) opens WhatsApp with the full request ready to send.
+    5. Patients can also request a Reschedule or Cancellation.
+
+  HOW TO UPDATE - everything you normally change is in the CONFIG block
+  inside the <script> near the bottom of this file:
+    TEST_MODE, WA_*_NUMBER, EMAIL, CLINIC, PAYMENT, HOURS, CHANGE_POLICY,
+    TERMS, SERVICES, CONCERNS.
+
+  HOW TO TEST (do this on the DEPLOYED site, not by double-clicking the file):
+    - Keep TEST_MODE = true. Fill the form. Check: the email arrives at
+      EMAIL.testTo, WhatsApp opens on WA_TEST_NUMBER, the message is right.
+    - First email ever sent to an address: FormSubmit sends an ACTIVATION
+      email to that address. Click its link once, then submit again.
+    - Go live: TEST_MODE = false, set WA_LIVE_NUMBER and PAYMENT.liveUpiId.
+=====================================================================
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book an Appointment | Charak Parampara - Dr. Moitreyee Chatterjee</title>
+<meta name="description" content="Book an Ayurvedic consultation or therapy (Agnikarma, Viddha Karma, Shiravyadhan, Panchakarma) with Dr. Moitreyee Chatterjee at Charak Parampara, Newtown, Kolkata.">
+<meta name="theme-color" content="#1f4d3a">
+<!-- Draws the UPI QR code on tablets/desktops. The page still works if this fails to load. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
+
+<style>
+  /* ---------- THEME COLOURS: change here to restyle the whole page ---------- */
+  :root{
+    --green:#1f4d3a; --green-2:#2f6b4f; --green-soft:#e9f0ea;
+    --gold:#b08d57; --cream:#faf7f0; --ink:#1d2a22; --muted:#5f6f65;
+    --line:#e3e0d3; --card:#ffffff; --danger:#b42318;
+    --serif:'Cormorant Garamond',Georgia,'Times New Roman',serif;
+    --sans:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:var(--sans);background:var(--cream);color:var(--ink);line-height:1.5;padding-bottom:110px}
+  a{color:inherit}
+  .wrap{max-width:720px;margin:0 auto;padding:0 16px}
+
+  #testBanner{display:none;background:#fff3cd;color:#664d03;border-bottom:1px solid #ffe69c;text-align:center;font-size:12.5px;padding:7px 10px;font-weight:600}
+
+  /* HERO */
+  .hero{position:relative;background:linear-gradient(160deg,var(--green) 0%,var(--green-2) 100%);color:#fff;padding:34px 0 64px;overflow:hidden}
+  .hero::before{content:"";position:absolute;right:-70px;top:-70px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(176,141,87,.35),transparent 70%)}
+  .hero::after{content:"";position:absolute;left:-60px;bottom:-90px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.12),transparent 70%)}
+  .brand{display:flex;align-items:center;gap:10px;position:relative;z-index:1}
+  .logo{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);display:grid;place-items:center;font-size:21px}
+  .brand .t{font-family:var(--serif);font-size:23px;font-weight:700;letter-spacing:.3px;line-height:1}
+  .brand .s{font-size:11.5px;letter-spacing:1.6px;text-transform:uppercase;opacity:.8;margin-top:3px}
+  .hero h1{font-family:var(--serif);font-size:34px;line-height:1.1;margin:26px 0 10px;font-weight:700;position:relative;z-index:1}
+  .hero p{margin:0;font-size:14.5px;opacity:.92;max-width:460px;position:relative;z-index:1}
+  .hero .cta{display:flex;gap:10px;margin-top:20px;position:relative;z-index:1;flex-wrap:wrap}
+  .btn-light,.btn-ghost{padding:11px 18px;border-radius:999px;font-size:14px;font-weight:600;text-decoration:none;display:inline-block}
+  .btn-light{background:#fff;color:var(--green)}
+  .btn-ghost{border:1px solid rgba(255,255,255,.55);color:#fff}
+  /* DOCTOR PROFILE */
+  .doctor{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;align-items:center;box-shadow:0 8px 24px rgba(31,77,58,.06)}
+  .doctor-photo{width:112px;height:132px;border-radius:14px;object-fit:cover;object-position:center top;background:var(--green-soft)}
+  .doctor h2{font-size:24px;margin:2px 0 4px}
+  .doctor p{margin:0;color:var(--muted);font-size:13.5px}
+  .doctor .name{font-size:11.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--gold);font-weight:700}
+
+  /* STATS */
+  .stats{margin-top:-34px;position:relative;z-index:2}
+  .stats .box{background:var(--card);border:1px solid var(--line);border-radius:16px;display:grid;grid-template-columns:repeat(3,1fr);box-shadow:0 8px 24px rgba(31,77,58,.10)}
+  .stat{padding:16px 6px;text-align:center}
+  .stat+.stat{border-left:1px solid var(--line)}
+  .stat b{display:block;font-family:var(--serif);font-size:28px;color:var(--green);line-height:1}
+  .stat span{font-size:11.5px;color:var(--muted);letter-spacing:.4px}
+
+  /* SECTIONS */
+  section{margin-top:34px}
+  .eyebrow{font-size:11.5px;letter-spacing:1.8px;text-transform:uppercase;color:var(--gold);font-weight:700}
+  h2{font-family:var(--serif);font-size:27px;margin:4px 0 4px;color:var(--green);line-height:1.15}
+  .lead{margin:0 0 16px;color:var(--muted);font-size:14px}
+
+  .steps{display:grid;gap:10px}
+  .step{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+  .step i{flex:0 0 28px;height:28px;border-radius:50%;background:var(--green);color:#fff;font-style:normal;font-weight:700;font-size:13px;display:grid;place-items:center}
+  .step div{font-size:13.5px;color:var(--muted)}
+  .step b{color:var(--ink);display:block;font-size:14px}
+
+  /* Clinic timings card */
+  .hrs{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 16px}
+  .hrs .r{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line);font-size:14px}
+  .hrs .r:first-child{border-top:0}
+  .hrs .r span:first-child{color:var(--muted)}
+  .hrs .r span:last-child{font-weight:600;text-align:right}
+  .hrs .fest{padding:11px 0;border-top:1px solid var(--line);font-size:13px;color:#93370d}
+
+  /* Treatment cards */
+  .svc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;display:flex;gap:12px;align-items:flex-start;transition:border-color .15s,box-shadow .15s}
+  .svc.on{border-color:var(--green);box-shadow:0 0 0 1px var(--green),0 6px 18px rgba(31,77,58,.10)}
+  .svc .ic{flex:0 0 44px;height:44px;border-radius:12px;background:var(--green-soft);display:grid;place-items:center;font-size:21px}
+  .svc .body{flex:1;min-width:0}
+  .svc .nm{font-weight:700;font-size:15.5px}
+  .svc .tag{display:inline-block;font-size:11px;background:var(--green-soft);color:var(--green);padding:2px 8px;border-radius:999px;margin-left:6px;font-weight:600;vertical-align:middle}
+  .svc .ds{font-size:13px;color:var(--muted);margin-top:4px}
+  .svc .meta{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:12.5px;color:var(--muted)}
+  .svc .price{font-size:15px;font-weight:700;color:var(--ink)}
+  .add{flex:0 0 auto;align-self:center;background:#fff;color:var(--green);border:1.5px solid var(--green);font-weight:700;padding:9px 16px;border-radius:10px;font-size:13.5px;min-width:88px;cursor:pointer;font-family:inherit}
+  .add.on{background:var(--green);color:#fff}
+  .svc.info-only{align-items:flex-start}
+  .svc.info-only .body{padding-right:0}
+  .svc.info-only .meta{margin-top:6px}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1px solid var(--line);background:#fff;padding:8px 13px;border-radius:999px;font-size:13px;cursor:pointer;user-select:none}
+  .chip.on{background:var(--green-soft);border-color:var(--green);color:var(--green);font-weight:600}
+
+  /* Forms */
+  .form{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  label{display:block;font-size:12.5px;font-weight:600;margin:12px 0 5px;color:var(--ink)}
+  .form>label:first-child{margin-top:0}
+  input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:15px;font-family:inherit;background:#fff;color:var(--ink)}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--green-2);outline-offset:0;border-color:var(--green-2)}
+  select:disabled{background:#f3f1ea;color:#9aa59d}
+  textarea{min-height:80px;resize:vertical}
+  .seg{display:flex;gap:8px}
+  .seg button{flex:1;padding:11px;border:1px solid var(--line);background:#fff;border-radius:10px;font-size:14px;cursor:pointer;font-family:inherit;color:var(--ink)}
+  .seg button.on{background:var(--green-soft);border-color:var(--green);color:var(--green);font-weight:700}
+  .dmsg{font-size:12px;color:var(--danger);margin-top:4px}
+  .err{display:none;margin-top:12px;background:#fef3f2;border:1px solid #fecdca;color:var(--danger);padding:10px 12px;border-radius:10px;font-size:13px}
+  .note{font-size:12px;color:var(--muted);margin:12px 2px 0}
+
+  /* Terms consent row */
+  .consent{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:14px;font-size:13.5px}
+  .consent.ok{border-color:var(--green);background:var(--green-soft)}
+  .consent button{flex:0 0 auto;background:var(--green);color:#fff;border:0;border-radius:9px;padding:9px 14px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}
+  .consent.ok button{background:#fff;color:var(--green);border:1px solid var(--green)}
+
+  /* Payment */
+  .pay{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+  .pay h3{margin:0;font-family:var(--serif);font-size:23px;color:var(--green)}
+  .pay .amt{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--green-soft);border-radius:12px;padding:12px 14px;margin:10px 0 12px}
+  .pay .amt b{font-size:28px;color:var(--green);font-family:var(--serif);line-height:1}
+  .pay .amt span{font-size:12.5px;color:var(--muted);text-align:right}
+  .upi-btn{display:block;text-align:center;background:var(--gold);color:#fff;text-decoration:none;padding:13px;border-radius:12px;font-weight:700;font-size:15px}
+  .upi-id{display:flex;gap:8px;align-items:center;margin-top:10px}
+  .upi-id code{flex:1;background:#f4f1e8;padding:9px 10px;border-radius:8px;overflow-wrap:anywhere;font-size:13px}
+  .upi-id button{border:1px solid var(--green);background:#fff;color:var(--green);padding:9px 12px;border-radius:8px;font-weight:600;cursor:pointer;font-family:inherit}
+  #qr{display:none;margin:14px auto 0;width:max-content;padding:8px;background:#fff;border:1px solid var(--line);border-radius:10px}
+  .chk{display:flex;gap:8px;align-items:flex-start;margin-top:14px;font-size:13.5px;font-weight:500}
+  .chk input{width:auto;margin-top:3px}
+  .warn{background:#fff3cd;border:1px solid #ffe69c;color:#664d03;padding:8px 10px;border-radius:10px;font-size:12.5px;margin-top:10px}
+  @media (min-width:768px){ #qr.show{display:block} }
+
+  /* Reschedule / cancel */
+  .notice{display:none;padding:10px 12px;border-radius:10px;font-size:13px;margin-top:12px}
+  .notice.ok{display:block;background:#ecfdf3;border:1px solid #abefc6;color:#067647}
+  .notice.late{display:block;background:#fffaeb;border:1px solid #fedf89;color:#93370d}
+  .btn-main{width:100%;background:var(--green);color:#fff;border:0;padding:13px;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:14px}
+  .btn-main:disabled{opacity:.6}
+
+  /* Contact + footer */
+  .contact{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 16px}
+  .contact a,.contact div{display:flex;gap:12px;align-items:flex-start;padding:12px 0;text-decoration:none;font-size:14px}
+  .contact a+a,.contact a+div,.contact div+a{border-top:1px solid var(--line)}
+  .contact small{display:block;color:var(--muted);font-size:11.5px;letter-spacing:.4px}
+  footer{margin-top:34px;padding:22px 0 8px;text-align:center;font-size:12px;color:var(--muted)}
+  footer .dis{max-width:520px;margin:0 auto 10px}
+  footer button{background:none;border:0;color:var(--green);text-decoration:underline;font-size:12px;cursor:pointer;font-family:inherit}
+
+  /* Sticky booking bar */
+  .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.97);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px 0 calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(0,0,0,.07);z-index:20}
+  .bar .sum{display:flex;justify-content:space-between;align-items:baseline;font-size:13.5px;margin-bottom:8px}
+  .bar .sum b{font-size:16px;color:var(--green)}
+  .go{width:100%;background:var(--green);color:#fff;border:0;padding:14px;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit}
+  .go:active{transform:scale(.99)}
+
+  /* Full-screen overlays (Terms, Review, Done) */
+  .ov{position:fixed;inset:0;background:var(--cream);z-index:50;display:none;flex-direction:column}
+  .ov.show{display:flex}
+  .ovh{background:var(--green);color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .ovh b{font-family:var(--serif);font-size:22px}
+  .ovh button{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer;font-family:inherit}
+  .ovb{flex:1;overflow:auto;padding:16px}
+  .ovb .inner{max-width:720px;margin:0 auto}
+  .ovf{padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fff}
+  .ovf .inner{max-width:720px;margin:0 auto;display:flex;gap:10px}
+  .btn2{flex:1;padding:13px;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;border:1px solid var(--green);background:#fff;color:var(--green);text-align:center;text-decoration:none}
+  .btn1{flex:2;padding:13px;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;border:0;background:var(--green);color:#fff;text-align:center;text-decoration:none}
+  .btn1:disabled{background:#9db3a5}
+  .btnwa{background:#25d366}
+  .tc h4{margin:18px 0 4px;font-family:var(--serif);font-size:20px;color:var(--green)}
+  .tc p{margin:0;font-size:14px}
+  .tc .hint{font-size:12px;color:var(--muted);text-align:center;margin-top:18px}
+  .rev{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px}
+  .rev .r{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+  .rev .r:first-child{border-top:0}
+  .rev .r span:first-child{color:var(--muted);flex:0 0 38%}
+  .rev .r span:last-child{text-align:right;font-weight:600}
+  .stat-line{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:14px}
+  .stat-line.good{border-color:#abefc6;background:#ecfdf3}
+  .stat-line.bad{border-color:#fedf89;background:#fffaeb}
+
+  /* RESPONSIVE */
+  @media (max-width:767px){
+    body{padding-bottom:100px}
+    .wrap{padding-left:14px;padding-right:14px}
+    .hero{padding:26px 0 58px}
+    .hero h1{font-size:32px}
+    .hero .cta{display:grid;grid-template-columns:1fr 1fr}
+    .btn-light,.btn-ghost{min-height:44px;text-align:center;display:flex;align-items:center;justify-content:center;padding:10px 12px}
+    .stats{margin-top:-30px}
+    .stat{padding:14px 4px}
+    .stat span{display:block;min-height:30px}
+    section{margin-top:28px}
+    h2{font-size:26px}
+    .steps{grid-template-columns:1fr}
+    .svc{display:grid;grid-template-columns:44px minmax(0,1fr)}
+    .svc .add{grid-column:1/-1;min-height:44px;width:100%;margin-top:2px}
+    .svc .tag{margin-left:0;margin-top:5px}
+    .contact{display:grid;grid-template-columns:1fr;padding:4px 14px}
+    .contact a+a,.contact a+div,.contact div+a{border-left:0;border-top:1px solid var(--line);padding-left:0}
+    .contact a,.contact div{min-height:58px;align-items:center}
+    .row{gap:10px}
+    input,select,textarea{min-height:44px;font-size:16px}
+    button,a{touch-action:manipulation}
+    .seg button,.chip,.consent button,.upi-btn,.upi-id button,.btn-main,.btn1,.btn2{min-height:44px}
+    .ovh{padding:12px 14px}
+    .ovb{padding:14px}
+    .ovf{padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+    .doctor{grid-template-columns:96px minmax(0,1fr);padding:12px}
+    .doctor-photo{width:96px;height:112px}
+    .doctor h2{font-size:22px}
+    .doctor p{font-size:12.5px}
+  }
+  @media (max-width:380px){
+    .row{grid-template-columns:1fr}
+    .hero h1{font-size:29px}
+    .brand .t{font-size:20px}
+    .brand .s{font-size:10px}
+    .stat b{font-size:24px}
+    .stat span{font-size:10.5px}
+    .hero .cta{grid-template-columns:1fr}
+    .consent{flex-direction:column;align-items:stretch;text-align:center}
+    .seg{gap:6px}
+    .seg button{padding:10px 6px;font-size:13px}
+    .pay{padding:14px}
+    .pay .amt{align-items:flex-start}
+    .pay .amt span{text-align:left}
+    .upi-id{align-items:stretch}
+    .upi-id code{min-width:0}
+    .rev .r{display:grid;grid-template-columns:1fr;gap:2px}
+    .rev .r span:last-child{text-align:left}
+  }
+  @media (max-width:300px){
+    .wrap{padding-left:10px;padding-right:10px}
+    .stats .box{grid-template-columns:1fr 1fr 1fr}
+    .stat b{font-size:20px}
+    .stat span{font-size:9.5px}
+  }
+  @media (min-width:768px){
+    .wrap{max-width:960px}
+    .hero{padding:52px 0 90px}
+    .hero h1{font-size:46px;max-width:620px}
+    .hero p{font-size:16px;max-width:520px}
+    .stats .box{max-width:620px;margin:0 auto}
+    h2{font-size:32px}
+    .steps{grid-template-columns:repeat(4,1fr)}
+    #services{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .svc{margin-bottom:0}
+    .form{padding:24px}
+    .contact{display:grid;grid-template-columns:repeat(3,1fr);padding:6px 18px}
+    .contact a+a,.contact a+div,.contact div+a{border-top:0;border-left:1px solid var(--line);padding-left:16px}
+    .bar .wrap{max-width:560px}
+    .doctor{grid-template-columns:180px minmax(0,1fr);padding:20px}
+    .doctor-photo{width:180px;height:210px}
+    .doctor h2{font-size:30px}
+  }
+  @media (min-width:1100px){
+    .wrap{max-width:1040px}
+    .hero h1{font-size:54px}
+  }
+</style>
+</head>
+<body>
+
+<div id="testBanner">TEST MODE - WhatsApp and email go to the TEST number / address</div>
+
+<!-- ================= HERO ================= -->
+<header class="hero">
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo">🌿</div>
+      <div><div class="t">Charak Parampara</div><div class="s">Ayurvedic Clinic</div></div>
+    </div>
+    <h1>Natural healing,<br>personally guided.</h1>
+    <p>Book a consultation or therapy with <b>Dr. Moitreyee Chatterjee</b>. Authentic Ayurvedic care rooted in the wisdom of Charak.</p>
+    <div class="cta">
+      <a class="btn-light" href="#treatments">Choose treatment</a>
+      <a class="btn-ghost" id="heroCall" href="#">Call clinic</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="stats"><div class="box" id="stats"></div></div>
+
+  <!-- DOCTOR -->
+  <section class="doctor" aria-label="Meet the doctor">
+    <img class="doctor-photo" src="images/PF1.png" alt="Dr. Moitreyee Chatterjee at Charak Parampara" loading="lazy">
+    <div>
+      <div class="name">Your Ayurvedic physician</div>
+      <h2>Dr. Moitreyee Chatterjee</h2>
+      <p>Personalised Ayurvedic consultation and treatment planning, with focused guidance for lifestyle, diet and your individual health needs.</p>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section>
+    <div class="eyebrow">Simple process</div>
+    <h2>How booking works</h2>
+    <div class="steps">
+      <div class="step"><i>1</i><div><b>Choose treatment</b>Add one or more therapies or a consultation.</div></div>
+      <div class="step"><i>2</i><div><b>Pick a slot</b>Select a date and a 30-minute time.</div></div>
+      <div class="step"><i>3</i><div><b>Accept terms &amp; pay fee</b>Read the T&amp;C and pay the small booking fee.</div></div>
+      <div class="step"><i>4</i><div><b>Send &amp; get confirmed</b>Request goes by email and WhatsApp. The clinic confirms your slot.</div></div>
+    </div>
+  </section>
+
+  <!-- CLINIC TIMINGS (generated from HOURS in CONFIG) -->
+  <section>
+    <div class="eyebrow">Clinic timings</div>
+    <h2>When we are available</h2>
+    <div class="hrs" id="hours"></div>
+  </section>
+
+  <!-- TREATMENTS -->
+  <section id="treatments">
+    <div class="eyebrow">Step 1</div>
+    <h2>Treatments &amp; services</h2>
+    <p class="lead">Available Ayurvedic treatments and services are listed below with their care details. Use <b>ADD</b> only for a general consultation or follow-up booking. Personalised diet plans and treatment prices may vary based on your condition and assessment.</p>
+    <div id="services"></div>
+  </section>
+
+  <!-- CONCERNS -->
+  <section>
+    <div class="eyebrow">Step 2 &middot; Optional</div>
+    <h2>What would you like help with?</h2>
+    <p class="lead">Select all that apply. This helps the doctor prepare.</p>
+    <div class="chips" id="concerns"></div>
+  </section>
+
+  <!-- BOOKING FORM -->
+  <section id="details">
+    <div class="eyebrow">Step 3</div>
+    <h2>Your details &amp; slot</h2>
+    <p class="lead">Tell us who is visiting and when it suits you.</p>
+    <div class="form">
+      <label>Visit type</label>
+      <div class="seg" id="visitSeg">
+        <button type="button" data-v="In-clinic" class="on">In-clinic</button>
+        <button type="button" data-v="Online">Online consult</button>
+      </div>
+
+      <!-- Shown only for online consults. Options: PAYMENT.onlinePlatforms -->
+      <div id="platformBox" style="display:none">
+        <label for="platform">Preferred meeting platform</label>
+        <select id="platform"></select>
+        <p class="note" style="margin-top:6px">The clinic will share the meeting link on WhatsApp / email after confirming your slot.</p>
+      </div>
+
+      <label for="name">Full name *</label>
+      <input id="name" type="text" autocomplete="name" placeholder="Patient's full name">
+
+      <div class="row">
+        <div>
+          <label for="phone">Phone / WhatsApp number *</label>
+          <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="10-digit mobile">
+        </div>
+        <div>
+          <label for="age">Age</label>
+          <input id="age" type="number" inputmode="numeric" min="1" max="120" placeholder="Years">
+        </div>
+      </div>
+
+      <label for="email">Email <span id="emailReq"></span></label>
+      <input id="email" type="email" autocomplete="email" placeholder="you@example.com">
+
+      <div class="row">
+        <div>
+          <label for="date">Preferred date *</label>
+          <input id="date" type="date">
+          <div class="dmsg" id="dateMsg"></div>
+        </div>
+        <div>
+          <label for="slot">Time (30 min) *</label>
+          <select id="slot"></select>
+        </div>
+      </div>
+
+      <label for="notes">Notes for the doctor</label>
+      <textarea id="notes" placeholder="Briefly describe your problem, how long you have had it, current medicines (optional)"></textarea>
+    </div>
+
+    <!-- BOOKING FEE (UPI) -->
+    <div class="pay" id="payBox" style="display:none">
+      <h3>Confirm your slot</h3>
+      <div class="amt"><b id="feeAmt"></b><span id="feeNote"></span></div>
+      <a class="upi-btn" id="upiBtn" href="#">Pay with UPI app</a>
+      <div class="upi-id"><code id="upiIdText"></code><button type="button" id="copyUpi">Copy</button></div>
+      <div id="qr"></div>
+      <div class="warn" id="upiWarn" style="display:none"></div>
+      <label for="txn">UPI reference / transaction ID <span id="txnReq"></span></label>
+      <input id="txn" type="text" inputmode="numeric" maxlength="30" placeholder="Reference number shown in your UPI app after paying">
+      <label class="chk"><input type="checkbox" id="paidChk"><span>I have paid the booking fee</span></label>
+      <p class="note" id="feePolicy"></p>
+    </div>
+
+    <!-- TERMS CONSENT -->
+    <div class="consent" id="consentRow">
+      <span id="consentText">Please read and accept the Terms &amp; Conditions to book.</span>
+      <button type="button" id="openTerms">Read &amp; accept</button>
+    </div>
+
+    <div class="err" id="err" role="alert"></div>
+    <p class="note">🔒 This sends an appointment <b>request</b>. Your slot is confirmed only after the clinic replies on WhatsApp or email. Fees shown are indicative and may be revised after consultation.</p>
+  </section>
+
+  <!-- RESCHEDULE / CANCEL -->
+  <section id="manage">
+    <div class="eyebrow">Already booked?</div>
+    <h2>Reschedule or cancel</h2>
+    <p class="lead" id="manageLead"></p>
+    <div class="form">
+      <div class="seg" id="modeSeg">
+        <button type="button" data-m="Reschedule" class="on">Reschedule</button>
+        <button type="button" data-m="Cancel">Cancel booking</button>
+      </div>
+
+      <label for="mId">Booking ID *</label>
+      <input id="mId" type="text" autocapitalize="characters" placeholder="e.g. CP-7K2QA">
+
+      <div class="row">
+        <div><label for="mName">Patient name *</label><input id="mName" type="text" autocomplete="name"></div>
+        <div><label for="mPhone">Phone *</label><input id="mPhone" type="tel" inputmode="tel" autocomplete="tel"></div>
+      </div>
+      <label for="mEmail">Email <span id="mEmailReq"></span></label>
+      <input id="mEmail" type="email" autocomplete="email">
+
+      <div class="row">
+        <div><label for="mDate">Current appointment date *</label><input id="mDate" type="date"></div>
+        <div><label for="mSlot">Current time *</label><select id="mSlot"></select></div>
+      </div>
+
+      <div id="newBox">
+        <div class="row">
+          <div>
+            <label for="nDate">New preferred date *</label>
+            <input id="nDate" type="date">
+            <div class="dmsg" id="nDateMsg"></div>
+          </div>
+          <div><label for="nSlot">New time *</label><select id="nSlot"></select></div>
+        </div>
+      </div>
+
+      <label for="mReason">Reason <span id="mReasonReq">(optional)</span></label>
+      <textarea id="mReason" placeholder="Reason for the change"></textarea>
+
+      <div class="notice" id="mNotice"></div>
+      <div class="err" id="mErr" role="alert"></div>
+      <button type="button" class="btn-main" id="mSend">Send request</button>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section>
+    <div class="eyebrow">Get in touch</div>
+    <h2>Visit or contact us</h2>
+    <div class="contact" id="contact"></div>
+  </section>
+
+  <footer>
+    <div class="dis">Ayurvedic treatments are provided after consultation and assessment. Information on this page is for booking purposes and is not a substitute for medical advice. In an emergency, contact your nearest hospital.</div>
+    <div><button type="button" id="footTerms">Terms &amp; Conditions</button></div>
+    <div>&copy; <span id="yr"></span> Charak Parampara &middot; Dr. Moitreyee Chatterjee</div>
+  </footer>
+</main>
+
+<!-- STICKY BOOKING BAR -->
+<div class="bar">
+  <div class="wrap">
+    <div class="sum"><span id="count">No treatment selected</span><b id="total"></b></div>
+    <button class="go" id="book">Review &amp; Request Appointment</button>
+  </div>
+</div>
+
+<!-- ============ OVERLAY: TERMS & CONDITIONS ============ -->
+<div class="ov" id="ovTerms">
+  <div class="ovh"><b>Terms &amp; Conditions</b><button type="button" id="tcClose">Close</button></div>
+  <div class="ovb" id="tcBody"><div class="inner tc" id="tcContent"></div></div>
+  <div class="ovf"><div class="inner">
+    <button type="button" class="btn1" id="tcAgree" disabled>Scroll to the end to accept</button>
+  </div></div>
+</div>
+
+<!-- ============ OVERLAY: REVIEW & CONFIRM ============ -->
+<div class="ov" id="ovReview">
+  <div class="ovh"><b>Review your booking</b></div>
+  <div class="ovb"><div class="inner">
+    <p class="lead">Please check everything. Tap <b>Confirm &amp; send</b> to send your request to the clinic by email and WhatsApp.</p>
+    <div class="rev" id="revBox"></div>
+    <p class="note">By confirming, you agree to the Terms &amp; Conditions you accepted above, including the rescheduling and cancellation policy.</p>
+  </div></div>
+  <div class="ovf"><div class="inner">
+    <button type="button" class="btn2" id="revEdit">Edit</button>
+    <button type="button" class="btn1" id="revConfirm">Confirm &amp; send</button>
+  </div></div>
+</div>
+
+<!-- ============ OVERLAY: DONE ============ -->
+<div class="ov" id="ovDone">
+  <div class="ovh"><b id="doneTitle">Almost done</b></div>
+  <div class="ovb"><div class="inner">
+    <div class="stat-line" id="doneEmail">Sending email…</div>
+    <div class="stat-line bad" id="doneWaNote"><span>⚠️</span><span><b>One last step:</b> tap the green button and press <b>Send</b> in WhatsApp. Your request is not complete until the message is sent.</span></div>
+    <p class="note" id="doneRef"></p>
+  </div></div>
+  <div class="ovf"><div class="inner" style="flex-direction:column">
+    <a class="btn1 btnwa" id="doneWa" href="#">Send on WhatsApp</a>
+    <a class="btn2" id="doneMail" href="#" style="display:none">Email failed? Send using your email app</a>
+    <button type="button" class="btn2" id="doneBack">Back to page</button>
+  </div></div>
+</div>
+
+<script>
+/* =====================================================================
+   CONFIG - EDIT ONLY THIS BLOCK FOR NORMAL UPDATES
+   ===================================================================== */
+
+// 1) TEST MODE ---------------------------------------------------------
+//    true  = WhatsApp goes to WA_TEST_NUMBER, email to EMAIL.testTo, yellow banner shown.
+//    false = LIVE: WhatsApp to WA_LIVE_NUMBER, email to EMAIL.liveTo, no banner.
+const TEST_MODE = false;
+
+// 2) WHATSAPP NUMBERS (91 + 10 digits, digits only) --------------------
+const WA_TEST_NUMBER = "917908194633";   // clinic WhatsApp number, used while testing
+const WA_LIVE_NUMBER = "917908194633";   // clinic WhatsApp number
+
+// 3) EMAIL (free, via FormSubmit.co) -----------------------------------
+//    How it works: the page sends the booking to FormSubmit, which emails it to the clinic.
+//    - The FIRST time an address is used, FormSubmit emails that address an activation link. Click it once.
+//    - testTo : where emails go while TEST_MODE = true (YOUR email)
+//    - liveTo : where emails go when live (the clinic's email)
+//    - sendConfirmationToPatient : patient also gets an automatic "request received" email
+//    - includeHealthDetailsInEmail : false = email has booking details only; concerns and notes
+//      go ONLY in the WhatsApp message. Recommended false (health info should not pass through a third party).
+//    If email fails, the patient gets a button to send it from their own email app instead.
+const EMAIL = {
+  enabled: true,
+  testTo: "your-test-email@gmail.com",     // TODO: put YOUR email for testing
+  liveTo: "charakparampara@gmail.com",     // clinic email (from the website)
+  requirePatientEmail: true,
+  sendConfirmationToPatient: true,
+  includeHealthDetailsInEmail: false
+};
+
+// 4) CLINIC DETAILS (from charakparampara.in) --------------------------
+const CLINIC = {
+  name:   "Charak Parampara - Dr. Moitreyee Chatterjee",
+  phone:  "917908194633",
+  phoneDisplay: "+91 79081 94633",
+  email:  "charakparampara@gmail.com",
+  address:"Action Area I, Newtown, Kolkata, West Bengal 700156",
+  currency:"₹",
+  stats: [
+    { value: "3+",   label: "Years of expertise" },
+    { value: "100+", label: "Happy patients" },
+    { value: "100+", label: "Consultations" }
+  ]
+};
+
+// 5) CLINIC HOURS & SLOTS ----------------------------------------------
+//    Time slots are generated automatically from these values.
+//    offWeekdays : 0=Sunday 1=Monday 2=Tuesday 3=Wednesday 4=Thursday 5=Friday 6=Saturday
+//    closedDates : extra closed days as "YYYY-MM-DD" (festivals, holidays, leave). Example: ["2026-12-25"]
+//    minLeadMinutes : today's slots that start sooner than this are hidden
+//    bookAheadDays  : how far ahead patients can book
+const HOURS = {
+  open: "10:00", close: "18:00",
+  breakStart: "13:00", breakEnd: "14:00",
+  slotMinutes: 30,
+  offWeekdays: [4, 0],
+  closedDates: [],
+  minLeadMinutes: 60,
+  bookAheadDays: 60,
+  festiveNote: "During festive periods and holidays, timings may change depending on the situation. The clinic will inform you if your slot is affected."
+};
+
+// 6) RESCHEDULE / CANCEL RULE -------------------------------------------
+//    noticeHours: patients should reschedule/cancel at least this many hours before the slot (24 or 48).
+//    Later requests are sent as SPECIAL REQUESTS with a reason, approved manually by the clinic.
+//    NOTE: a static page cannot technically stop a late request, it only labels it for the clinic to decide.
+const CHANGE_POLICY = { noticeHours: 24 };
+
+// 7) BOOKING FEE VIA UPI ------------------------------------------------
+//    fee: rupees per visit type (0 = no payment). testUpiId used in TEST_MODE, liveUpiId when live.
+//    The page cannot verify payment: the clinic must check the amount and reference in the UPI app.
+const PAYMENT = {
+  enabled: true,
+  fee: { "In-clinic": 25, "Online": 25 },
+  testUpiId: "yourupiid@bank",      // TODO: your own UPI ID for testing
+  liveUpiId: "doctorupiid@bank",    // TODO: the doctor's UPI ID before go-live
+  payeeName: "Charak Parampara",
+  requirePaidTick: true,
+  requireTxnId: true,
+  policy: "This booking fee confirms your slot and will be adjusted against your final bill after the consultation. See the Terms & Conditions for rescheduling and cancellation.",
+  onlinePlatforms: ["Google Meet", "Zoom"]
+};
+
+// 8) TERMS & CONDITIONS -------------------------------------------------
+//    DRAFT TEXT - the doctor must review and edit it (especially refunds) before going live.
+//    Each item: [heading, text]. Tokens filled automatically: {hours} {notice} {fee}
+const TERMS = [
+  ["1. Booking request and confirmation",
+   "Submitting this form sends an appointment request. Your appointment is confirmed only when the clinic confirms it to you on WhatsApp or email. Please do not assume a slot is confirmed before that."],
+  ["2. Clinic timings",
+   "Appointments are available {hours}. Each session is 30 minutes. The clinic is closed on the days shown on the booking page. During festive periods and holidays, timings may change depending on the situation, and the clinic will inform you if your slot is affected."],
+  ["3. Booking fee",
+   "A booking fee of {fee} is paid by UPI at the time of booking to confirm your slot. It is adjusted against your final bill after your consultation or clinic visit (in-clinic or online). The clinic verifies the payment using the reference number you provide. A wrong or untraceable reference may delay confirmation."],
+  ["4. Rescheduling and cancellation",
+   "You can request to reschedule or cancel using the 'Reschedule or cancel' section of the booking page at least {notice} hours before your appointment. Requests made later than this are treated as special requests and are considered only if the reason is genuine, at the sole discretion of the clinic. Treatment of the booking fee on cancellation is decided by the clinic and will be communicated to you."],
+  ["5. Online consultations",
+   "Online consultations are conducted on Google Meet or Zoom. The meeting link will be shared on WhatsApp or email after your slot is confirmed. Please ensure a stable internet connection and a quiet place at your appointment time."],
+  ["6. Fees and treatment",
+   "Treatment fees shown are indicative and may be revised after consultation, depending on your needs. Treatments are advised by the doctor after assessment. This service is not for medical emergencies; please contact your nearest hospital in an emergency."],
+  ["7. Your information and consent",
+   "You consent to the clinic using the details you provide (name, phone, email, appointment details and any health information you share) to manage your appointment and care. Your request is sent to the clinic by WhatsApp and by email through a third-party email-forwarding service. Health details such as concerns and notes are sent by WhatsApp only. You confirm that the information you provide is correct."],
+  ["8. Acceptance",
+   "By accepting these Terms &amp; Conditions and confirming your booking, you confirm that you have read, understood and agreed to them."]
+];
+
+// 9) TREATMENTS ---------------------------------------------------------
+//    price: rupees. *** SAMPLE VALUES - REPLACE WITH REAL FEES ***
+//    time: shown on the card. All appointments are 30-minute slots.
+const SERVICES = [
+  { id:"consult",  icon:"🩺", tag:"Start here", n:"General Consultation",
+    d:"Detailed Ayurvedic assessment of your Prakriti and Doshas, with a personalised treatment plan.",
+    price:500, time:"30 min" },
+  { id:"followup", icon:"🔁", tag:"", n:"Follow-up Consultation",
+    d:"Progress review and treatment adjustment for existing patients.",
+    price:300, time:"30 min" },
+  { id:"agni",     icon:"🔥", tag:"", n:"Agnikarma",
+    d:"Ancient para-surgical therapy using controlled heat at specific points. Commonly sought for chronic joint and musculoskeletal pain.",
+    price:0, priceText:"Price varies by condition", time:"30 min" },
+  { id:"viddha",   icon:"📍", tag:"", n:"Viddha Karma",
+    d:"Precise sterile-needle puncturing of marma points to release trapped Vata and ease pain.",
+    price:0, priceText:"Price varies by condition", time:"30 min" },
+  { id:"shira",    icon:"💧", tag:"", n:"Shiravyadhan",
+    d:"Ayurvedic bloodletting therapy to release excess blood and vitiated Pitta dosha.",
+    price:0, priceText:"Price varies by condition", time:"30 min" },
+  { id:"pancha",   icon:"🌿", tag:"", n:"Panchakarma Detox",
+    d:"Personalised detoxification programme for deep cleansing and dosha balance.",
+    price:0, priceText:"Price varies by condition", time:"30 min session" },
+  { id:"herbal",   icon:"🍃", tag:"", n:"Herbal Medicine Plan",
+    d:"Customised herbal formulations with a daily wellness routine.",
+    price:0, priceText:"Price varies by condition", time:"Monthly plan" },
+  { id:"diet",     icon:"🥗", tag:"Personalised", n:"Personalised Diet Plan",
+    d:"A diet plan tailored to your health condition, digestion, routine and Ayurvedic assessment.",
+    price:0, priceText:"Price varies by condition", time:"Plan based on assessment" }
+];
+
+// 10) HEALTH CONCERN CHIPS ---------------------------------------------
+const CONCERNS = [
+  "PCOD / PCOS", "Irregular periods / Dysmenorrhoea", "Infertility",
+  "Sexual wellness", "Psoriasis / Eczema", "Acne / Skin allergy",
+  "Diabetes", "Hypertension", "Arthritis / Joint pain", "Sciatica",
+  "Cervical / Lumbar spondylosis", "Kidney stones", "Gallbladder stones", "Other"
+];
+
+/* =====================================================================
+   END OF CONFIG - code below needs no changes for normal updates
+   ===================================================================== */
+
+const WA_NUMBER = TEST_MODE ? WA_TEST_NUMBER : WA_LIVE_NUMBER;
+const MAIL_TO   = TEST_MODE ? EMAIL.testTo : EMAIL.liveTo;
+const CUR = CLINIC.currency;
+const UPI_ID = TEST_MODE ? PAYMENT.testUpiId : PAYMENT.liveUpiId;
+
+const selected = new Set();
+const concerns = new Set();
+let visit = "In-clinic";
+let consentAt = null;          // text timestamp once T&C accepted
+let mode = "Reschedule";
+let pending = null;            // booking waiting for the review screen
+const newId = () => "CP-" + Math.random().toString(36).slice(2, 7).toUpperCase();
+let bookingId = newId();
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const enc = encodeURIComponent;
+
+/* ---------- date / time helpers ---------- */
+const DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const toMin = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+const fmtMin = m => { let h = Math.floor(m / 60), mm = m % 60; const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; return h + ":" + String(mm).padStart(2, "0") + " " + ap; };
+const parseDate = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const isoDate = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const fmtDate = s => parseDate(s).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+const apptStart = (dateStr, hhmm) => { const [h, m] = hhmm.split(":").map(Number); const d = parseDate(dateStr); d.setHours(h, m, 0, 0); return d; };
+
+// Build the list of slots from HOURS (skips the break)
+const SLOT_LIST = (() => {
+  const out = [], step = HOURS.slotMinutes, bs = toMin(HOURS.breakStart), be = toMin(HOURS.breakEnd);
+  for (let m = toMin(HOURS.open); m + step <= toMin(HOURS.close); m += step) {
+    if (m < be && m + step > bs) continue;
+    const hh = String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+    out.push({ value: hh, label: fmtMin(m) + " - " + fmtMin(m + step) });
+  }
+  return out;
+})();
+const slotLabel = v => (SLOT_LIST.find(s => s.value === v) || { label: v }).label;
+const offNames = HOURS.offWeekdays.map(d => DAYS[d]);
+const openNames = [1, 2, 3, 4, 5, 6, 0].filter(d => !HOURS.offWeekdays.includes(d)).map(d => DAYS[d]);
+const hoursText = openNames.map(n => n.slice(0, 3)).join(", ") + ", " + fmtMin(toMin(HOURS.open)) + " to " + fmtMin(toMin(HOURS.close)) +
+                  " (break " + fmtMin(toMin(HOURS.breakStart)) + " to " + fmtMin(toMin(HOURS.breakEnd)) + ")";
+
+// Returns an error text if the date can't be booked, else ""
+function dateProblem(s) {
+  if (!s) return "";
+  const d = parseDate(s), today = new Date(); today.setHours(0, 0, 0, 0);
+  if (d < today) return "Please choose today or a future date.";
+  if (HOURS.offWeekdays.includes(d.getDay())) return "The clinic is closed on " + offNames.join(" and ") + ". Please choose another day.";
+  if (HOURS.closedDates.includes(s)) return "The clinic is closed on this date. Please choose another day.";
+  return "";
+}
+// Fill a slot dropdown for a bookable date (hides slots already passed today)
+function fillSlots(sel, dateStr) {
+  const prob = dateProblem(dateStr);
+  let html = '<option value="">' + (dateStr ? "Select a time" : "Pick a date first") + "</option>", n = 0;
+  if (dateStr && !prob) {
+    const now = new Date();
+    SLOT_LIST.forEach(s => {
+      if (apptStart(dateStr, s.value) - now < HOURS.minLeadMinutes * 60000) return;
+      html += `<option value="${s.value}">${esc(s.label)}</option>`; n++;
+    });
+  }
+  sel.innerHTML = html;
+  sel.disabled = !dateStr || !!prob || n === 0;
+  return prob || (dateStr && n === 0 ? "No slots left on this day. Please choose another date." : "");
+}
+function bindDate(dateEl, slotEl, msgEl) {
+  const lim = new Date(); const min = isoDate(lim); lim.setDate(lim.getDate() + HOURS.bookAheadDays);
+  dateEl.min = min; dateEl.max = isoDate(lim);
+  const upd = () => { msgEl.textContent = fillSlots(slotEl, dateEl.value); };
+  dateEl.addEventListener("change", upd); upd();
+}
+// Original-appointment slot list (all slots, no filtering)
+const allSlotsHtml = '<option value="">Select time</option>' + SLOT_LIST.map(s => `<option value="${s.value}">${esc(s.label)}</option>`).join("");
+
+/* ---------- page setup ---------- */
+if (TEST_MODE) $("testBanner").style.display = "block";
+$("heroCall").href = "tel:+" + CLINIC.phone;
+$("yr").textContent = new Date().getFullYear();
+$("stats").innerHTML = CLINIC.stats.map(s => `<div class="stat"><b>${esc(s.value)}</b><span>${esc(s.label)}</span></div>`).join("");
+$("stats").style.gridTemplateColumns = `repeat(${CLINIC.stats.length},1fr)`;
+$("contact").innerHTML = `
+  <a href="tel:+${CLINIC.phone}"><span>📞</span><span><small>CALL</small>${esc(CLINIC.phoneDisplay)}</span></a>
+  <a href="mailto:${esc(CLINIC.email)}"><span>✉️</span><span><small>EMAIL</small>${esc(CLINIC.email)}</span></a>
+  <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${enc(CLINIC.address)}"><span>📍</span><span><small>ADDRESS (tap for map)</small>${esc(CLINIC.address)}</span></a>`;
+$("hours").innerHTML = `
+  <div class="r"><span>Open days</span><span>${esc(openNames.join(", "))}</span></div>
+  <div class="r"><span>Timings</span><span>${fmtMin(toMin(HOURS.open))} - ${fmtMin(toMin(HOURS.close))}</span></div>
+  <div class="r"><span>Break</span><span>${fmtMin(toMin(HOURS.breakStart))} - ${fmtMin(toMin(HOURS.breakEnd))}</span></div>
+  <div class="r"><span>Session length</span><span>${HOURS.slotMinutes} minutes</span></div>
+  <div class="r"><span>Closed</span><span>${esc(offNames.join(" and "))}</span></div>
+  <div class="fest">ℹ️ ${esc(HOURS.festiveNote)}</div>`;
+$("emailReq").textContent = EMAIL.requirePatientEmail ? "*" : "(optional)";
+$("mEmailReq").textContent = EMAIL.requirePatientEmail ? "*" : "(optional)";
+$("manageLead").textContent = "Please change or cancel at least " + CHANGE_POLICY.noticeHours + " hours before your appointment. Later requests are treated as special requests and considered only for genuine reasons.";
+$("platform").innerHTML = PAYMENT.onlinePlatforms.map(p => `<option>${esc(p)}</option>`).join("");
+
+bindDate($("date"), $("slot"), $("dateMsg"));
+bindDate($("nDate"), $("nSlot"), $("nDateMsg"));
+$("mSlot").innerHTML = allSlotsHtml;
+
+/* ---------- treatments ---------- */
+function renderServices() {
+  $("services").innerHTML = SERVICES.map(s => {
+    const on = selected.has(s.id);
+    const bookable = s.id === "consult" || s.id === "followup";
+    return `<div class="svc ${on ? "on" : ""} ${bookable ? "" : "info-only"}"><div class="ic">${s.icon}</div>
+      <div class="body"><div class="nm">${esc(s.n)}${s.tag ? `<span class="tag">${esc(s.tag)}</span>` : ""}</div>
+        <div class="ds">${esc(s.d)}</div>
+        <div class="meta"><span class="price">${s.priceText ? esc(s.priceText) : CUR + s.price}</span><span>${esc(s.time)}</span></div></div>
+      ${bookable ? `<button class="add ${on ? "on" : ""}" data-id="${s.id}">${on ? "ADDED ✓" : "ADD"}</button>` : ""}</div>`;
+  }).join("");
+  $("services").querySelectorAll(".add").forEach(b => b.onclick = () => {
+    const id = b.dataset.id; selected.has(id) ? selected.delete(id) : selected.add(id);
+    const y = scrollY; renderServices(); updateBar(); scrollTo(0, y);
+  });
+}
+function renderConcerns() {
+  $("concerns").innerHTML = CONCERNS.map(c => `<span class="chip ${concerns.has(c) ? "on" : ""}" data-c="${esc(c)}">${esc(c)}</span>`).join("");
+  $("concerns").querySelectorAll(".chip").forEach(el => el.onclick = () => {
+    const c = el.dataset.c; concerns.has(c) ? concerns.delete(c) : concerns.add(c); renderConcerns();
+  });
+}
+function updateBar() {
+  const list = SERVICES.filter(s => selected.has(s.id));
+  const total = list.reduce((a, s) => a + s.price, 0), fee = feeNow();
+  const varies = list.some(s => s.priceText);
+  $("count").textContent = list.length ? list.length + (list.length === 1 ? " treatment selected" : " treatments selected") : "No treatment selected";
+  if (!list.length) { $("total").textContent = ""; return; }
+  const estimate = varies ? (total > 0 ? "Est. " + CUR + total + " + treatment price varies" : "Price varies by condition") : "Est. " + CUR + total;
+  $("total").textContent = estimate + (fee > 0 ? " · Booking fee " + CUR + fee : "");
+}
+
+/* ---------- visit type ---------- */
+document.querySelectorAll("#visitSeg button").forEach(b => b.onclick = () => {
+  visit = b.dataset.v;
+  document.querySelectorAll("#visitSeg button").forEach(x => x.classList.toggle("on", x === b));
+  renderPayment();
+});
+
+/* ---------- UPI booking fee ---------- */
+const feeNow = () => PAYMENT.enabled ? (PAYMENT.fee[visit] || 0) : 0;
+const upiIdLooksFake = () => !/@/.test(UPI_ID) || /yourupiid|doctorupiid/i.test(UPI_ID);
+function upiLink() {
+  return "upi://pay?pa=" + enc(UPI_ID) + "&pn=" + enc(PAYMENT.payeeName) + "&am=" + feeNow().toFixed(2) + "&cu=INR&tn=" + enc("Booking " + bookingId);
+}
+function renderPayment() {
+  const fee = feeNow();
+  $("platformBox").style.display = visit === "Online" ? "block" : "none";
+  $("payBox").style.display = fee > 0 ? "block" : "none";
+  if (fee > 0) {
+    $("feeAmt").textContent = CUR + fee;
+    $("feeNote").innerHTML = "Booking fee · adjusted in final bill<br>Booking ID: <b>" + bookingId + "</b>";
+    $("upiBtn").textContent = "Pay " + CUR + fee + " with UPI app";
+    $("upiBtn").href = upiLink();
+    $("upiIdText").textContent = UPI_ID;
+    $("feePolicy").textContent = PAYMENT.policy;
+    $("txnReq").textContent = PAYMENT.requireTxnId ? "*" : "(optional)";
+    const w = $("upiWarn");
+    if (upiIdLooksFake()) { w.style.display = "block"; w.textContent = "Setup needed: the UPI ID is still a placeholder. Set it in CONFIG (PAYMENT.testUpiId / liveUpiId)."; }
+    else w.style.display = "none";
+    const qr = $("qr"); qr.innerHTML = "";
+    if (window.QRCode) { new QRCode(qr, { text: upiLink(), width: 160, height: 160 }); qr.classList.add("show"); } else qr.classList.remove("show");
+  }
+  updateBar();
+}
+$("copyUpi").onclick = async () => {
+  try { await navigator.clipboard.writeText(UPI_ID); $("copyUpi").textContent = "Copied ✓"; }
+  catch (e) { prompt("Copy this UPI ID:", UPI_ID); }
+  setTimeout(() => $("copyUpi").textContent = "Copy", 1800);
+};
+
+/* ---------- overlays ---------- */
+function openOv(id) { $(id).classList.add("show"); document.body.style.overflow = "hidden"; }
+function closeOv(id) { $(id).classList.remove("show"); if (!document.querySelector(".ov.show")) document.body.style.overflow = ""; }
+
+/* ---------- Terms & Conditions ---------- */
+function feeText() {
+  const a = PAYMENT.fee["In-clinic"], b = PAYMENT.fee["Online"];
+  return a === b ? CUR + a : CUR + a + " (in-clinic) / " + CUR + b + " (online)";
+}
+function buildTerms() {
+  const fill = t => t.replace("{hours}", hoursText).replace("{notice}", CHANGE_POLICY.noticeHours).replace("{fee}", feeText());
+  $("tcContent").innerHTML = TERMS.map(([h, p]) => `<h4>${esc(h)}</h4><p>${fill(p).replace(/&amp;amp;/g, "&amp;")}</p>`).join("") +
+    `<div class="hint">You have reached the end. You can now accept.</div>`;
+}
+function tcCheck() {
+  const b = $("tcBody"), atEnd = b.scrollTop + b.clientHeight >= b.scrollHeight - 12;
+  $("tcAgree").disabled = !atEnd;
+  $("tcAgree").textContent = atEnd ? "I have read and agree" : "Scroll to the end to accept";
+}
+function openTerms() { buildTerms(); openOv("ovTerms"); $("tcBody").scrollTop = 0; setTimeout(tcCheck, 60); }
+$("openTerms").onclick = openTerms;
+$("footTerms").onclick = openTerms;
+$("tcClose").onclick = () => closeOv("ovTerms");
+$("tcBody").addEventListener("scroll", tcCheck);
+$("tcAgree").onclick = () => {
+  consentAt = new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  closeOv("ovTerms"); renderConsent();
+};
+function renderConsent() {
+  const row = $("consentRow");
+  row.classList.toggle("ok", !!consentAt);
+  $("consentText").textContent = consentAt ? "✓ Terms & Conditions accepted (" + consentAt + ")" : "Please read and accept the Terms & Conditions to book.";
+  $("openTerms").textContent = consentAt ? "Read again" : "Read & accept";
+}
+
+/* ---------- helpers: error boxes ---------- */
+function failIn(boxId, msg, focusId) {
+  const e = $(boxId); e.textContent = msg; e.style.display = "block";
+  e.scrollIntoView({ behavior: "smooth", block: "center" });
+  if (focusId) $(focusId).focus({ preventScroll: true });
+  return null;
+}
+const clearErr = id => { $(id).style.display = "none"; };
+const validEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+const wa91 = p => "91" + String(p).replace(/\D/g, "").slice(-10);
+
+/* ---------- collect + validate a new booking ---------- */
+function collectBooking() {
+  clearErr("err");
+  const b = {
+    id: bookingId, name: $("name").value.trim(), phone: $("phone").value.replace(/[^\d+]/g, ""),
+    email: $("email").value.trim(), age: $("age").value.trim(), date: $("date").value, slot: $("slot").value,
+    notes: $("notes").value.trim(), visit, platform: $("platform").value,
+    list: SERVICES.filter(s => selected.has(s.id)), fee: feeNow(), txn: $("txn").value.trim(),
+    paid: $("paidChk").checked, concerns: [...concerns], consentAt
+  };
+  const F = (m, f) => failIn("err", m, f);
+  if (!b.list.length) return F("Please add at least one treatment or consultation.");
+  if (!b.name) return F("Please enter the patient's name.", "name");
+  if (b.phone.replace(/\D/g, "").length < 10) return F("Please enter a valid 10-digit phone number.", "phone");
+  if (EMAIL.requirePatientEmail && !validEmail(b.email)) return F("Please enter a valid email address.", "email");
+  if (b.email && !validEmail(b.email)) return F("That email address does not look right.", "email");
+  if (!b.date) return F("Please choose a preferred date.", "date");
+  const dp = dateProblem(b.date); if (dp) return F(dp, "date");
+  if (!b.slot) return F("Please choose a time slot.", "slot");
+  if (b.fee > 0) {
+    if (PAYMENT.requirePaidTick && !b.paid) return F("Please pay the " + CUR + b.fee + " booking fee, then tick 'I have paid'.", "paidChk");
+    if (PAYMENT.requireTxnId && b.txn.length < 6) return F("Please enter the UPI reference / transaction ID from your payment.", "txn");
+  }
+  if (!b.consentAt) return F("Please read and accept the Terms & Conditions before booking.");
+  b.total = b.list.reduce((a, s) => a + s.price, 0);
+  b.hasVariablePrice = b.list.some(s => s.priceText);
+  return b;
+}
+
+/* ---------- message builders ---------- */
+function bookingWhatsApp(b) {
+  return [
+    "*Appointment Request*", CLINIC.name, "",
+    "Booking ID: " + b.id,
+    "Name: " + b.name, "Phone: " + b.phone,
+    b.email ? "Email: " + b.email : null,
+    b.age ? "Age: " + b.age : null,
+    "Visit: " + b.visit,
+    b.visit === "Online" ? "Platform: " + b.platform + " (link to be shared by clinic)" : null,
+    "Date: " + fmtDate(b.date),
+    "Time: " + slotLabel(b.slot), "",
+    "*Treatments*", ...b.list.map(s => "- " + s.n + " (" + (s.priceText || CUR + s.price) + ")"),
+    b.hasVariablePrice ? "Estimated total: " + (b.total > 0 ? CUR + b.total + " + price varies by condition" : "Price varies by condition") : "Estimated total: " + CUR + b.total,
+    b.fee > 0 ? "\n*Booking fee (adjustable in final bill)*" : null,
+    b.fee > 0 ? "Amount: " + CUR + b.fee : null,
+    b.fee > 0 ? "Status: " + (b.paid ? "Paid via UPI" : "Not paid yet") + (b.txn ? " (Ref: " + b.txn + ")" : "") : null,
+    b.concerns.length ? "\nConcerns: " + b.concerns.join(", ") : null,
+    b.notes ? "\nNotes: " + b.notes : null,
+    "\nT&C accepted: " + b.consentAt,
+    TEST_MODE ? "[TEST MESSAGE]" : null
+  ].filter(x => x !== null).join("\n");
+}
+// Ready-made reply the clinic can send to the patient with one tap (included in the email)
+function confirmReplyLink(b) {
+  const t = "Namaste " + b.name + ", your appointment at Charak Parampara is confirmed.\n" +
+    "Booking ID: " + b.id + "\nDate: " + fmtDate(b.date) + "\nTime: " + slotLabel(b.slot) + "\nVisit: " + b.visit +
+    (b.visit === "Online" ? "\nThe " + b.platform + " link will be shared before your session." : "\nAddress: " + CLINIC.address) +
+    (b.fee > 0 ? "\nYour " + CUR + b.fee + " booking fee will be adjusted in your final bill." : "") +
+    "\nTo reschedule or cancel, please give at least " + CHANGE_POLICY.noticeHours + " hours' notice.";
+  return "https://wa.me/" + wa91(b.phone) + "?text=" + enc(t);
+}
+function bookingEmailFields(b) {
+  const f = {
+    booking_id: b.id, patient_name: b.name, patient_phone: b.phone, patient_email: b.email || "-",
+    visit_type: b.visit + (b.visit === "Online" ? " (" + b.platform + ")" : ""),
+    appointment_date: fmtDate(b.date), appointment_time: slotLabel(b.slot),
+    treatments: b.list.map(s => s.n).join(", "), estimated_total: CUR + b.total,
+    booking_fee: b.fee > 0 ? CUR + b.fee + " - " + (b.paid ? "PAID via UPI, ref " + (b.txn || "-") + " (please verify)" : "not paid") : "none",
+    terms_accepted_at: b.consentAt,
+    tap_to_confirm_on_whatsapp: confirmReplyLink(b)
+  };
+  if (EMAIL.includeHealthDetailsInEmail) { f.concerns = b.concerns.join(", ") || "-"; f.notes = b.notes || "-"; }
+  return f;
+}
+function autoReply(b) {
+  return "Namaste " + b.name + ", we have received your appointment request (Booking ID " + b.id + ") for " + fmtDate(b.date) + ", " + slotLabel(b.slot) +
+    ". This is NOT yet a confirmed appointment: the clinic will confirm on WhatsApp or email. To reschedule or cancel, use the 'Reschedule or cancel' section of the booking page at least " +
+    CHANGE_POLICY.noticeHours + " hours before your appointment. - Charak Parampara";
+}
+
+/* ---------- send: email (free, FormSubmit) + WhatsApp link ---------- */
+async function sendEmail(subject, fields, patientEmail, auto) {
+  if (!EMAIL.enabled) return "skipped";
+  if (!validEmail(MAIL_TO) || /your-test-email/.test(MAIL_TO)) return "skipped";
+  const body = Object.assign({ _subject: (TEST_MODE ? "[TEST] " : "") + subject, _template: "table", _captcha: "false" }, fields);
+  if (patientEmail) { body.email = patientEmail; if (EMAIL.sendConfirmationToPatient) body._autoresponse = auto; }
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 12000);
+  try {
+    const r = await fetch("https://formsubmit.co/ajax/" + enc(MAIL_TO), {
+      method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify(body), signal: ctl.signal
+    });
+    const j = await r.json().catch(() => ({}));
+    return (r.ok && (j.success === true || j.success === "true")) ? "ok" : "failed";
+  } catch (e) { return "failed"; }
+  finally { clearTimeout(timer); }
+}
+
+async function deliver({ title, subject, fields, patientEmail, auto, waText, ref }) {
+  $("doneTitle").textContent = title;
+  $("doneEmail").className = "stat-line"; $("doneEmail").innerHTML = "<span>⏳</span><span>Sending email to the clinic…</span>";
+  $("doneWa").href = "https://wa.me/" + WA_NUMBER + "?text=" + enc(waText);
+  $("doneMail").style.display = "none";
+  $("doneRef").textContent = ref;
+  openOv("ovDone");
+  const res = await sendEmail(subject, fields, patientEmail, auto);
+  const mailto = "mailto:" + MAIL_TO + "?subject=" + enc((TEST_MODE ? "[TEST] " : "") + subject) + "&body=" + enc(waText.replace(/\*/g, ""));
+  if (res === "ok") {
+    $("doneEmail").className = "stat-line good";
+    $("doneEmail").innerHTML = "<span>✅</span><span>Email sent to the clinic" + (patientEmail && EMAIL.sendConfirmationToPatient ? ", and a receipt is on its way to <b>" + esc(patientEmail) + "</b> (check spam too)." : ".") + "</span>";
+  } else {
+    $("doneEmail").className = "stat-line bad";
+    $("doneEmail").innerHTML = "<span>⚠️</span><span>" + (res === "skipped" ? "Email is not set up yet (test email address missing in CONFIG)." : "We could not send the email automatically.") + " Please still send the WhatsApp message below" + (res === "failed" ? ", or use the email button." : ".") + "</span>";
+    if (res === "failed") { $("doneMail").href = mailto; $("doneMail").style.display = "block"; }
+  }
+}
+$("doneBack").onclick = () => { closeOv("ovDone"); scrollTo(0, 0); };
+
+/* ---------- booking: review -> confirm -> deliver ---------- */
+$("book").onclick = () => {
+  const b = collectBooking(); if (!b) return;
+  pending = b;
+  const rows = [
+    ["Booking ID", b.id], ["Patient", b.name], ["Phone", b.phone], ["Email", b.email || "-"],
+    ["Visit", b.visit + (b.visit === "Online" ? " (" + b.platform + ")" : "")],
+    ["Date", fmtDate(b.date)], ["Time", slotLabel(b.slot)],
+    ["Treatments", b.list.map(s => s.n).join(", ")], ["Estimated total", b.hasVariablePrice ? (b.total > 0 ? CUR + b.total + " + price varies by condition" : "Price varies by condition") : CUR + b.total],
+    ["Booking fee", b.fee > 0 ? CUR + b.fee + " - " + (b.paid ? "paid (ref " + (b.txn || "-") + ")" : "not paid") : "None"],
+    ["T&C accepted", b.consentAt]
+  ];
+  $("revBox").innerHTML = rows.map(([k, v]) => `<div class="r"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join("");
+  openOv("ovReview");
+};
+$("revEdit").onclick = () => closeOv("ovReview");
+$("revConfirm").onclick = async () => {
+  const b = pending; if (!b) return;
+  closeOv("ovReview");
+  try { localStorage.setItem("cp_last_booking", JSON.stringify({ id: b.id, name: b.name, phone: b.phone, email: b.email, date: b.date, slot: b.slot })); } catch (e) {}
+  const doneId = b.id;
+  bookingId = newId(); $("txn").value = ""; $("paidChk").checked = false; renderPayment();   // fresh ID for the next booking
+  await deliver({
+    title: "Request ready", subject: "Appointment request - " + doneId + " - " + b.name,
+    fields: bookingEmailFields(b), patientEmail: b.email, auto: autoReply(b),
+    waText: bookingWhatsApp(b), ref: "Your Booking ID is " + doneId + ". Keep it to reschedule or cancel."
+  });
+  prefillManage();
+};
+
+/* ---------- reschedule / cancel ---------- */
+document.querySelectorAll("#modeSeg button").forEach(b => b.onclick = () => {
+  mode = b.dataset.m;
+  document.querySelectorAll("#modeSeg button").forEach(x => x.classList.toggle("on", x === b));
+  $("newBox").style.display = mode === "Reschedule" ? "block" : "none";
+  $("mSend").textContent = mode === "Reschedule" ? "Send reschedule request" : "Send cancellation request";
+  manageNotice();
+});
+function prefillManage() {
+  try {
+    const l = JSON.parse(localStorage.getItem("cp_last_booking") || "null");
+    if (!l) return;
+    $("mId").value = l.id; $("mName").value = l.name; $("mPhone").value = l.phone; $("mEmail").value = l.email || "";
+    $("mDate").value = l.date; $("mSlot").value = l.slot; manageNotice();
+  } catch (e) {}
+}
+// Hours between now and the current appointment, and whether the request is on time
+function noticeInfo() {
+  const d = $("mDate").value, s = $("mSlot").value;
+  if (!d || !s) return null;
+  const hrs = (apptStart(d, s) - new Date()) / 36e5;
+  return { hrs, past: hrs < 0, late: hrs < CHANGE_POLICY.noticeHours };
+}
+function manageNotice() {
+  const n = noticeInfo(), box = $("mNotice");
+  box.className = "notice"; box.textContent = "";
+  $("mReasonReq").textContent = "(optional)";
+  if (!n) return;
+  if (n.past) { box.className = "notice late"; box.textContent = "This appointment time has already passed. Please contact the clinic directly."; return; }
+  if (n.late) {
+    box.className = "notice late";
+    box.textContent = "Your appointment is in less than " + CHANGE_POLICY.noticeHours + " hours. This will be sent as a SPECIAL REQUEST. The clinic reviews such requests individually and approves only genuine reasons. Please explain the reason below.";
+    $("mReasonReq").textContent = "*";
+  } else {
+    box.className = "notice ok";
+    box.textContent = "Good: you are within the allowed notice period (" + CHANGE_POLICY.noticeHours + "+ hours before your appointment).";
+  }
+}
+["mDate", "mSlot"].forEach(id => $(id).addEventListener("change", manageNotice));
+$("newBox").style.display = "block";
+
+$("mSend").onclick = async () => {
+  clearErr("mErr");
+  const F = (m, f) => failIn("mErr", m, f);
+  const id = $("mId").value.trim().toUpperCase(), name = $("mName").value.trim(), phone = $("mPhone").value.replace(/[^\d+]/g, ""),
+        email = $("mEmail").value.trim(), d = $("mDate").value, s = $("mSlot").value,
+        nd = $("nDate").value, ns = $("nSlot").value, reason = $("mReason").value.trim();
+  if (id.length < 4) return F("Please enter your Booking ID.", "mId");
+  if (!name) return F("Please enter the patient's name.", "mName");
+  if (phone.replace(/\D/g, "").length < 10) return F("Please enter a valid 10-digit phone number.", "mPhone");
+  if (EMAIL.requirePatientEmail && !validEmail(email)) return F("Please enter a valid email address.", "mEmail");
+  if (email && !validEmail(email)) return F("That email address does not look right.", "mEmail");
+  if (!d || !s) return F("Please enter your current appointment date and time.", "mDate");
+  const n = noticeInfo();
+  if (n.past) return F("That appointment time has already passed. Please contact the clinic directly.");
+  if (mode === "Reschedule") {
+    if (!nd) return F("Please choose your new preferred date.", "nDate");
+    const p = dateProblem(nd); if (p) return F(p, "nDate");
+    if (!ns) return F("Please choose your new time slot.", "nSlot");
+  }
+  if (n.late && reason.length < 5) return F("Please explain the reason. Requests inside " + CHANGE_POLICY.noticeHours + " hours need a genuine reason.", "mReason");
+
+  const status = n.late ? "LATE - SPECIAL REQUEST (needs clinic approval)" : "On time (" + Math.floor(n.hrs) + " hours before appointment)";
+  const kind = mode === "Reschedule" ? "Reschedule Request" : "Cancellation Request";
+  const waText = [
+    "*" + kind + "*", CLINIC.name, "",
+    "Booking ID: " + id, "Name: " + name, "Phone: " + phone, email ? "Email: " + email : null,
+    "Current appointment: " + fmtDate(d) + ", " + slotLabel(s),
+    mode === "Reschedule" ? "Requested new slot: " + fmtDate(nd) + ", " + slotLabel(ns) : null,
+    "Notice: " + status,
+    reason ? "Reason: " + reason : null,
+    TEST_MODE ? "\n[TEST MESSAGE]" : null
+  ].filter(x => x !== null).join("\n");
+  const replyText = "Namaste " + name + ", regarding your " + mode.toLowerCase() + " request for Booking " + id + ": ";
+  const fields = {
+    request_type: kind, booking_id: id, patient_name: name, patient_phone: phone, patient_email: email || "-",
+    current_appointment: fmtDate(d) + ", " + slotLabel(s),
+    new_slot_requested: mode === "Reschedule" ? fmtDate(nd) + ", " + slotLabel(ns) : "-",
+    notice_status: status, reason: reason || "-",
+    tap_to_reply_on_whatsapp: "https://wa.me/" + wa91(phone) + "?text=" + enc(replyText)
+  };
+  $("mSend").disabled = true;
+  await deliver({
+    title: kind + " ready", subject: kind + " - " + id + " - " + name, fields, patientEmail: email,
+    auto: "Namaste " + name + ", we have received your " + mode.toLowerCase() + " request for Booking " + id + ". The clinic will reply to confirm. " + (n.late ? "Because this is within " + CHANGE_POLICY.noticeHours + " hours, it will be reviewed as a special request. " : "") + "- Charak Parampara",
+    waText, ref: "Booking ID: " + id + ". The change is final only after the clinic confirms it."
+  });
+  $("mSend").disabled = false;
+};
+
+/* ---------- start ---------- */
+renderServices();
+renderConcerns();
+renderPayment();
+renderConsent();
+prefillManage();
+$("mSend").textContent = "Send reschedule request";
+</script>
+</body>
+</html>
