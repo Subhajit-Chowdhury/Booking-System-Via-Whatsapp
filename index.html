@@ -344,7 +344,7 @@
       <div class="step"><i>1</i><div><b>Choose a consultation</b>Book a general consultation or a follow-up visit.</div></div>
       <div class="step"><i>2</i><div><b>Pick a slot</b>Select a date and a 30-minute time.</div></div>
       <div class="step"><i>3</i><div><b>Accept terms &amp; pay fee</b>Read the T&amp;C and pay the small booking fee.</div></div>
-      <div class="step"><i>4</i><div><b>Send &amp; get confirmed</b>Request goes by email and WhatsApp. The clinic confirms your slot.</div></div>
+      <div class="step"><i>4</i><div><b>Receive confirmation</b>The clinic will contact you as soon as possible, subject to the doctor's availability.</div></div>
     </div>
   </section>
 
@@ -449,7 +449,7 @@
     </div>
 
     <div class="err" id="err" role="alert"></div>
-    <p class="note">🔒 This sends an appointment <b>request</b>. Your slot is confirmed only after the clinic replies on WhatsApp or email. Fees shown are indicative and may be revised after consultation.</p>
+    <p class="note">🔒 This is an appointment <b>request</b>, not a confirmed booking. Confirmation is subject to the doctor's availability. The clinic will contact you as soon as possible on WhatsApp or email. Fees shown are indicative and may be revised after consultation.</p>
   </section>
 
   <!-- RESCHEDULE / CANCEL -->
@@ -619,7 +619,7 @@ const HOURS = {
   closedDates: [],
   minLeadMinutes: 60,
   bookAheadDays: 60,
-  festiveNote: "During festive periods and holidays, timings may change depending on the situation. The clinic will inform you if your slot is affected."
+  festiveNote: "Festive seasons, special occasions and public holidays may affect appointment availability. All bookings are subject to the doctor's availability. The clinic will contact you as soon as possible to confirm your appointment or offer an alternative time."
 };
 
 // 6) RESCHEDULE / CANCEL RULE -------------------------------------------
@@ -639,7 +639,7 @@ const PAYMENT = {
   payeeName: "Charak Parampara",
   requirePaidTick: true,
   requireTxnId: true,
-  policy: "This booking fee confirms your slot and will be adjusted against your final bill after the consultation. See the Terms & Conditions for rescheduling and cancellation.",
+  policy: "Your booking fee will be adjusted against your final bill after consultation. Payment does not confirm the appointment; your request remains subject to the doctor's availability.",
   onlinePlatforms: ["Google Meet", "Zoom"]
 };
 
@@ -648,11 +648,11 @@ const PAYMENT = {
 //    Each item: [heading, text]. Tokens filled automatically: {hours} {notice} {fee}
 const TERMS = [
   ["1. Booking request and confirmation",
-   "Submitting this form sends an appointment request. Your appointment is confirmed only when the clinic confirms it to you on WhatsApp or email. Please do not assume a slot is confirmed before that."],
+   "Submitting this form sends an appointment request; it does not confirm a booking. All appointments are subject to the doctor's availability. The clinic will contact you on WhatsApp or email as soon as possible to confirm your appointment or offer an alternative time."],
   ["2. Clinic timings",
-   "Appointments are available {hours}. Each session is 30 minutes. The clinic is closed on the days shown on the booking page. During festive periods and holidays, timings may change depending on the situation, and the clinic will inform you if your slot is affected."],
+   "Appointments are available {hours}. Each session is 30 minutes. The clinic is closed on the days shown on the booking page. Festive seasons, special occasions and public holidays may affect appointment availability."],
   ["3. Booking fee",
-   "A booking fee of {fee} is paid by UPI at the time of booking to confirm your slot. It is adjusted against your final bill after your consultation or clinic visit (in-clinic or online). The clinic verifies the payment using the reference number you provide. A wrong or untraceable reference may delay confirmation."],
+   "A booking fee of {fee} is paid by UPI when you submit your request and is adjusted against your final bill after consultation. Payment does not confirm your appointment; the request remains subject to the doctor's availability. The clinic verifies payment using your reference number. An incorrect or untraceable reference may delay processing."],
   ["4. Rescheduling and cancellation",
    "You can request to reschedule or cancel using the 'Reschedule or cancel' section of the booking page at least {notice} hours before your appointment. Requests made later than this are treated as special requests and are considered only if the reason is genuine, at the sole discretion of the clinic. Treatment of the booking fee on cancellation is decided by the clinic and will be communicated to you."],
   ["5. Online consultations",
@@ -1007,7 +1007,7 @@ function bookingEmailFields(b) {
 }
 function autoReply(b) {
   return "Namaste " + b.name + ", we have received your appointment request (Booking ID " + b.id + ") for " + fmtDate(b.date) + ", " + slotLabel(b.slot) +
-    ". This is NOT yet a confirmed appointment: the clinic will confirm on WhatsApp or email. To reschedule or cancel, use the 'Reschedule or cancel' section of the booking page at least " +
+    ". This is not a confirmed appointment and is subject to the doctor's availability. The clinic will contact you as soon as possible on WhatsApp or email to confirm your appointment or offer an alternative time. To reschedule or cancel, use the 'Reschedule or cancel' section of the booking page at least " +
     CHANGE_POLICY.noticeHours + " hours before your appointment. - Charak Parampara";
 }
 
@@ -1163,7 +1163,7 @@ $("mSend").onclick = async () => {
   $("mSend").disabled = true;
   await deliver({
     title: kind + " ready", subject: kind + " - " + id + " - " + name, fields, patientEmail: email,
-    auto: "Namaste " + name + ", we have received your " + mode.toLowerCase() + " request for Booking " + id + ". The clinic will reply to confirm. " + (n.late ? "Because this is within " + CHANGE_POLICY.noticeHours + " hours, it will be reviewed as a special request. " : "") + "- Charak Parampara",
+    auto: "Namaste " + name + ", we have received your " + mode.toLowerCase() + " request for Booking " + id + ". The clinic will contact you to confirm the request. " + (n.late ? "Because this is within " + CHANGE_POLICY.noticeHours + " hours, it will be reviewed as a special request. " : "") + "- Charak Parampara",
     waText, ref: "Booking ID: " + id + ". The change is final only after the clinic confirms it."
   });
   $("mSend").disabled = false;
